@@ -1,0 +1,16 @@
+[package]
+name = "cerdec_lexer"
+version = "0.0.0"
+license = "Apache-2.0"
+edition = "2024"
+description = """
+Cerde lexer used by cerdec. No stability guarantees are provided.
+"""
+
+[dependencies]
+memchr = "2.8.3"
+unicode-ident = "1.0.24"
+
+
+[dev-dependencies]
+expect-test = "1.4.0"
