@@ -1,2 +1,221 @@
-# cerde
-A modern version of C
+# Cerde
+
+> A modern, memory-safe evolution of C.
+
+Cerde is an experimental systems programming language inspired by C,
+with the goal of solving some of the fundamental safety problems of C
+without abandoning its simplicity, syntax, and low-level capabilities.
+
+The project is in a very early stage and is currently being developed
+from the ground up.
+
+## Why Cerde?
+
+C is still one of the most important languages for systems programming.
+It is small, fast, portable, and provides direct access to the underlying
+hardware.
+
+However, some of C's most powerful features are also sources of
+well-known problems:
+
+- Null pointers
+- Use-after-free
+- Double-free
+- Dangling pointers
+- Buffer overflows
+- Unclear ownership
+- Implicit and unsafe type conversions
+- Undefined behavior
+
+Cerde aims to address these problems at the language level while
+remaining familiar to C developers.
+
+## Design Goals
+
+Cerde is designed around a few core principles:
+
+- C-like syntax
+- Memory safety
+- Explicit ownership
+- Lifetime-aware references
+- Immutable variables by default
+- Explicit mutability
+- No null pointers
+- `Option` types for optional values
+- `Result` types for recoverable errors
+- Strong and explicit type conversions
+- RAII / deterministic resource cleanup
+- Low-level control
+- Interoperability with existing C code
+
+The goal is not to create another Rust.
+
+Cerde aims to cover the common use cases of a modern systems language
+while keeping the language close to C and making existing C developers
+feel at home.
+
+## Example
+
+A simple Cerde program might look like this:
+
+```cerde
+int main() {
+    int value = 42;
+    mut int counter = 0;
+
+    counter = value;
+
+    println(counter);
+}
+```
+
+Variables are immutable by default.
+
+Mutable variables must explicitly use `mut`:
+
+```cerde
+int x = 10;
+mut int y = 20;
+
+y = 30; // OK
+x = 30; // Error
+```
+
+## Types
+
+Cerde retains familiar C type names while defining their behavior more
+strictly.
+
+```cerde
+char
+short
+int
+long
+float
+double
+
+unsigned int
+```
+
+Exact-width integer types can also be provided:
+
+```cerde
+i8
+i16
+i32
+i64
+
+u8
+u16
+u32
+u64
+```
+
+Implicit conversions between incompatible types are intentionally
+restricted.
+
+## Enums
+
+Cerde uses C-like syntax for enums while supporting data associated with
+individual variants.
+
+```cerde
+enum TestEnum {
+    ValueA,
+    ValueB {
+        string a;
+    }
+}
+```
+
+Variants are accessed using the enum's namespace:
+
+```cerde
+TestEnum::ValueA
+```
+
+Pattern matching will allow enum values to be handled safely.
+
+## Status
+
+Cerde is currently **experimental**.
+
+The first goal is not to build a complete programming language,
+but to build the foundations step by step.
+
+Current roadmap:
+
+- [ ] Language specification
+- [ ] Lexer
+- [ ] Parser
+- [ ] Abstract Syntax Tree
+- [ ] Semantic analysis
+- [ ] Type system
+- [ ] Ownership analysis
+- [ ] Lifetime analysis
+- [ ] Code generation
+- [ ] LLVM backend
+- [ ] C interoperability
+- [ ] Standard library
+- [ ] Formatter
+- [ ] Language Server
+- [ ] First self-hosted program
+
+At the moment, the project is primarily focused on defining the
+language and implementing the lexer.
+
+## Compiler Architecture
+
+The compiler is planned to follow a traditional pipeline:
+
+```text
+Source Code
+    │
+    ▼
+  Lexer
+    │
+    ▼
+  Parser
+    │
+    ▼
+   AST
+    │
+    ▼
+Semantic Analysis
+    │
+    ├── Type Checking
+    ├── Ownership
+    └── Lifetimes
+    │
+    ▼
+  LLVM IR
+    │
+    ▼
+ Native Code
+```
+
+LLVM will be used as the initial compiler backend.
+
+## Philosophy
+
+Cerde is not intended to replace C by adding every feature found in
+modern programming languages.
+
+Instead, the goal is to ask a simpler question:
+
+> What would C look like if its most dangerous properties had been
+> designed differently from the beginning?
+
+The language should remain small, explicit, predictable, and suitable
+for systems programming.
+
+## Contributing
+
+The project is currently in an early experimental phase.
+
+The language design is expected to evolve significantly before the
+first stable release. Contributions, discussions, and ideas are welcome.
+
+## License
+
+Cerde is licensed under the Apache License 2.0.
