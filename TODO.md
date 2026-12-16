@@ -12,14 +12,15 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 
 ## M1 · Build and finish the lexer — current
 
-- [ ] Restore the build of `cerdec_lexer`. Reconcile the token variants used by `advance_token` with `TokenKind`, make `/` fall back to `Slash` when it does not start a comment, and align the cursor's byte counts with `Token::len` and `suffix_start`.
-- [ ] Finish scanning integer, float, string, and character literals. Implement the missing scanning helpers and define token boundaries for malformed literals, including incomplete prefixes, exponents, and quoted literals.
-- [ ] Decide how to handle emoji in identifiers and resolve the current `is_emoji_char` calls. Document which Unicode characters can start or continue an identifier.
-- [ ] Replace the placeholder `add` test with lexer tests. Cover the README example, standalone `/`, comments and unterminated comments, valid and malformed literals, and UTF-8 byte offsets.
-- [ ] Record the initial lexical rules in `docs/language.md`, with accepted and rejected examples. Cover whitespace, line endings, identifiers, comments, punctuation, and literals.
-- [ ] Specify which bases, digit separators, suffixes, exponents, and escapes are legal. Decide how to represent invalid or unterminated literals so diagnostics can point to the source.
-- [ ] Decide where keywords are classified and how multi-character syntax such as `::` is recognized. Specify whether block comments can nest and what ends a line comment.
-- [ ] Add basic CI for formatting, compilation, and tests once the crate builds.
+- [x] Restore the build of `cerdec_lexer`. Reconcile the token variants used by `advance_token` with `TokenKind`, make `/` fall back to `Slash` when it does not start a comment, and align the cursor's byte counts with `Token::len` and `suffix_start`.
+- [x] Finish scanning integer, float, string, and character literals. Implement the missing scanning helpers and define token boundaries for malformed literals, including incomplete prefixes, exponents, and quoted literals.
+- [x] Decide how to handle emoji in identifiers and resolve the current `is_emoji_char` calls. Document which Unicode characters can start or continue an identifier.
+- [x] Replace the placeholder `add` test with lexer tests. Cover the README example, standalone `/`, comments and unterminated comments, valid and malformed literals, and UTF-8 byte offsets.
+- [x] Record the initial lexical rules in `docs/language.md`, with accepted and rejected examples. Cover whitespace, line endings, identifiers, comments, punctuation, and literals.
+- [x] Specify which bases, digit separators, suffixes, exponents, and escapes are legal. Decide how to represent invalid or unterminated literals so diagnostics can point to the source.
+- [x] Decide where keywords are classified and how multi-character syntax such as `::` is recognized. Specify whether block comments can nest and what ends a line comment.
+- [x] Add basic CI for formatting, compilation, and tests.
+- [ ] Verify the first green GitHub Actions lexer run.
 
 **Done when** CI passes and the lexer returns the expected token kinds for the README example with byte lengths that cover the full source.
 

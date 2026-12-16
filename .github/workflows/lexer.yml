@@ -1,0 +1,23 @@
+name: Lexer
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lexer:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: compiler/cerdec_lexer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - run: cargo +stable fmt -- --check
+      - run: cargo +stable check --locked
+      - run: cargo +stable test --locked

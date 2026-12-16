@@ -145,8 +145,8 @@ but to build the foundations step by step.
 
 Current roadmap:
 
-- [ ] Language specification
-- [ ] Lexer
+- [ ] Language specification ([lexical rules](docs/language.md) available)
+- [x] [Lexer](compiler/cerdec_lexer) (remote CI verification pending)
 - [ ] Parser
 - [ ] Abstract Syntax Tree
 - [ ] Semantic analysis

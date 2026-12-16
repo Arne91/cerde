@@ -17,62 +17,64 @@ impl Token {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenKind {
-    /// An whitespace character sequence.
+    /// A whitespace character sequence.
     Whitespace,
-    UnknownPrefix,
+    LineComment,
+    BlockComment {
+        terminated: bool,
+    },
     /// An identifier or keyword, e.g. `ident` or `continue`.
     Ident,
-    /// An invalid identifier because it contains emoji.
-    InvalidIdent,
-    /// Literals, e.g. int, float, i32, u8.
+    /// Literal tokens retain illegal numeric suffixes for diagnostics.
     Literals {
         kind: LiteralKind,
-        suffix_start: u32,
+        /// Byte offset from the token start, or the token length if absent.
+        suffix_start: usize,
     },
-    /// `;``
+    /// `;`
     Semi,
-    /// `,``
+    /// `,`
     Comma,
-    /// `.``
+    /// `.`
     Dot,
-    /// `(``
+    /// `(`
     OpenParen,
-    /// `)``
+    /// `)`
     CloseParen,
-    /// `{``
+    /// `{`
     OpenBrace,
-    /// `}``
+    /// `}`
     CloseBrace,
-    /// `[``
+    /// `[`
     OpenBracket,
-    /// `]``
+    /// `]`
     CloseBracket,
-    /// `:``
+    /// `:`
     Colon,
-    /// `=``
+    /// `=`
     Eq,
-    /// `<``
+    /// `<`
     Lt,
-    /// `>``
+    /// `>`
     Gt,
-    /// `-``
+    /// `-`
     Minus,
-    /// `+``
+    /// `+`
     Plus,
-    /// `&``
+    /// `&`
     And,
-    /// `|``
+    /// `|`
     Or,
-    /// `*``
+    /// `*`
     Star,
-    /// `/``
+    /// `/`
     Slash,
-    /// `^``
+    /// `^`
     Caret,
-    /// `%``
+    /// `%`
     Percent,
 
-    /// Unknown identifier
+    /// Unrecognized scalar
     Unknown,
 
     /// End of file
@@ -82,11 +84,11 @@ pub enum TokenKind {
 /// Representing the literal types supported by the lexer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LiteralKind {
-    /// i32, int
+    /// Integers such as `42` and `0xFF`.
     Int { base: Base, empty_int: bool },
-    /// 1.234f32, ie3, but not 1f32.
+    /// Decimal floats such as `1.234` and `1e3`.
     Float { base: Base, empty_exponent: bool },
-    /// `a`, `\\`
+    /// Character literals such as `'a'`.
     Char { terminated: bool },
     /// `"abc"`
     Str { terminated: bool },
@@ -234,8 +236,8 @@ impl<'a> Cursor<'a> {
         self.chars.as_str().is_empty()
     }
 
-    pub(crate) fn pos_within_token(&self) -> u32 {
-        (self.len_remaining - self.chars.as_str().len()) as u32
+    pub(crate) fn pos_within_token(&self) -> usize {
+        self.len_remaining - self.chars.as_str().len()
     }
 
     pub(crate) fn reset_pos_within_token(&mut self) {
@@ -263,46 +265,158 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    pub(crate) fn eat_until(&mut self, byte: u8) {
-        self.chars = match memchr::memchr(byte, self.as_str().as_bytes()) {
-            Some(index) => self.as_str()[index..].chars(),
-            None => "".chars(),
-        }
-    }
-
     pub fn advance_token(&mut self) -> Token {
-        let Some(first_char) = self.bump() else {
-            return Token::new(TokenKind::Eof, 0);
+        use TokenKind::*;
+        let Some(first) = self.bump() else {
+            return Token::new(Eof, 0);
         };
-
-        let token_kind = match first_char {
-            c if is_whitespace(c) => self.whitespace(),
-            c if is_id_start(c) => self.ident_or_unknown_prefix(),
-            c @ '0'..'9' => {
-                let liter_kind = self.number(c);
-                let suffix_start = self.pos_within_token();
-                self.eat_literal_suffix();
-                TokenKind::Literals { kind: liter_kind }
+        let kind = match first {
+            c if is_whitespace(c) => {
+                self.eat_while(is_whitespace);
+                Whitespace
             }
+            c if is_id_start(c) => {
+                self.eat_while(is_id_continue);
+                Ident
+            }
+            '0'..='9' => {
+                let kind = self.number(first);
+                let suffix_start = self.pos_within_token();
+                if is_id_start(self.first()) {
+                    self.bump();
+                    self.eat_while(is_id_continue);
+                }
+                Literals { kind, suffix_start }
+            }
+            '"' | '\'' => {
+                let terminated = self.quoted(first);
+                let kind = if first == '"' {
+                    LiteralKind::Str { terminated }
+                } else {
+                    LiteralKind::Char { terminated }
+                };
+                Literals {
+                    kind,
+                    suffix_start: self.pos_within_token(),
+                }
+            }
+            '/' if self.first() == '/' => {
+                let rest = self.as_str();
+                self.bump_bytes(
+                    memchr::memchr2(b'\r', b'\n', rest.as_bytes()).unwrap_or(rest.len()),
+                );
+                LineComment
+            }
+            '/' if self.first() == '*' => {
+                self.bump();
+                let terminated = self.block_comment();
+                BlockComment { terminated }
+            }
+            '/' => Slash,
+            ';' => Semi,
+            ',' => Comma,
+            '.' => Dot,
+            '(' => OpenParen,
+            ')' => CloseParen,
+            '{' => OpenBrace,
+            '}' => CloseBrace,
+            '[' => OpenBracket,
+            ']' => CloseBracket,
+            ':' => Colon,
+            '=' => Eq,
+            '<' => Lt,
+            '>' => Gt,
+            '-' => Minus,
+            '+' => Plus,
+            '&' => And,
+            '|' => Or,
+            '*' => Star,
+            '^' => Caret,
+            '%' => Percent,
+            _ => Unknown,
         };
+        let len = self.pos_within_token();
+        self.reset_pos_within_token();
+        Token::new(kind, len)
     }
 
-    fn whitespace(&mut self) -> TokenKind {
-        debug_assert!(is_whitespace(self.prev()));
-        self.eat_while(is_whitespace);
-        TokenKind::Whitespace
+    fn block_comment(&mut self) -> bool {
+        while let Some(c) = self.bump() {
+            if c == '*' && self.first() == '/' {
+                self.bump();
+                return true;
+            }
+        }
+        false
     }
 
-    fn ident_or_unknown_prefix(&mut self) -> TokenKind {
-        debug_assert!(is_id_start(self.prev()));
-        // Start is already eaten, eat the rest of identifier.
-        self.eat_while(is_id_continue);
-        // Known prefixes must have been handled earlier. So if
-        // we see a prefix here, it is definitely an unknown prefix.
-        match self.first() {
-            '#' | '"' | '\'' => TokenKind::UnknownPrefix,
-            c if !c.is_ascii() && c.is_emoji_char() => self.invalid_ident(),
-            _ => TokenKind::Ident,
+    fn quoted(&mut self, quote: char) -> bool {
+        debug_assert_eq!(self.prev(), quote);
+        while !matches!(self.first(), '\r' | '\n') {
+            match self.bump() {
+                None => break,
+                Some(c) if c == quote => return true,
+                Some('\\') if !matches!(self.first(), '\r' | '\n') => {
+                    self.bump();
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
+    // Consume out-of-base decimal digits and misplaced separators for recovery.
+    fn digits(&mut self, base: Base) -> bool {
+        let mut has_digit = false;
+        self.eat_while(|c| {
+            has_digit |= c.is_digit(base as u32);
+            c == '_' || c.is_ascii_digit() || (base == Base::Hexadecimal && c.is_ascii_hexdigit())
+        });
+        has_digit
+    }
+
+    fn number(&mut self, first: char) -> LiteralKind {
+        use Base::*;
+        let base = match (first, self.first()) {
+            ('0', 'b') => Binary,
+            ('0', 'o') => Octal,
+            ('0', 'x') => Hexadecimal,
+            _ => Decimal,
+        };
+        if base != Decimal {
+            self.bump();
+            return LiteralKind::Int {
+                base,
+                empty_int: !self.digits(base),
+            };
+        }
+
+        self.digits(base);
+        let fraction = self.first() == '.' && self.second().is_ascii_digit();
+        if fraction {
+            self.bump();
+            self.digits(base);
+        }
+        if matches!(self.first(), 'e' | 'E') {
+            self.bump();
+            if matches!(self.first(), '+' | '-') {
+                self.bump();
+            }
+            return LiteralKind::Float {
+                base,
+                empty_exponent: !self.digits(base),
+            };
+        }
+        if fraction {
+            LiteralKind::Float {
+                base,
+                empty_exponent: false,
+            }
+        } else {
+            LiteralKind::Int {
+                base,
+                empty_int: false,
+            }
         }
     }
 }
