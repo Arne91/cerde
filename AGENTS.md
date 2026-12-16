@@ -6,6 +6,10 @@ Cerde is an experimental systems language with C-like syntax and a goal of memor
 
 Preserve the goals of explicit ownership and mutability, lifetime-aware references, and predictable behavior. Treat README examples as proposed syntax. When a change introduces language behavior, record the rule and illustrate it with a small Cerde example. Keep open questions visible until a decision is made.
 
+## Development language
+
+English is the project's development language. Always write tests, documentation, examples, identifiers, and code comments in English. This includes all comments in Cerde source files (`.cerde`).
+
 ## Repository layout
 
 - `compiler/cerdec_lexer/Cargo.toml` is the manifest for the Rust 2024 lexer crate. The repository has no root Cargo workspace yet.

@@ -208,3 +208,135 @@ fn additional_punctuation() {
         ]
     );
 }
+
+fn check_main(source: &str, body: &[(TokenKind, &str)]) {
+    let mut tokens = scan(source);
+    tokens.retain(|(kind, _)| *kind != Whitespace);
+    let mut expected = vec![
+        (Ident, "int"),
+        (Ident, "main"),
+        (OpenParen, "("),
+        (CloseParen, ")"),
+        (OpenBrace, "{"),
+    ];
+    expected.extend_from_slice(body);
+    expected.push((CloseBrace, "}"));
+    assert_eq!(tokens, expected);
+}
+
+fn decimal(text: &str) -> (TokenKind, &str) {
+    (
+        literal(
+            Int {
+                base: Decimal,
+                empty_int: false,
+            },
+            text.len(),
+        ),
+        text,
+    )
+}
+
+#[test]
+fn return_42() {
+    check_main(
+        include_str!("../../../tests/fixtures/return_42.cerde"),
+        &[(Ident, "return"), decimal("42"), (Semi, ";")],
+    );
+}
+
+#[test]
+fn mutable_local() {
+    check_main(
+        include_str!("../../../tests/fixtures/mutable_local.cerde"),
+        &[
+            (Ident, "int"),
+            (Ident, "value"),
+            (Eq, "="),
+            decimal("42"),
+            (Semi, ";"),
+            (Ident, "mut"),
+            (Ident, "int"),
+            (Ident, "counter"),
+            (Eq, "="),
+            decimal("0"),
+            (Semi, ";"),
+            (Ident, "counter"),
+            (Eq, "="),
+            (Ident, "value"),
+            (Semi, ";"),
+            (Ident, "return"),
+            (Ident, "counter"),
+            (Semi, ";"),
+        ],
+    );
+}
+
+#[test]
+fn immutable_assignment() {
+    check_main(
+        include_str!("../../../tests/fixtures/immutable_assignment.cerde"),
+        &[
+            (Ident, "int"),
+            (Ident, "counter"),
+            (Eq, "="),
+            decimal("0"),
+            (Semi, ";"),
+            (Ident, "counter"),
+            (Eq, "="),
+            decimal("42"),
+            (Semi, ";"),
+            (Ident, "return"),
+            (Ident, "counter"),
+            (Semi, ";"),
+        ],
+    );
+}
+
+#[test]
+fn missing_paren() {
+    let source = include_str!("../../../tests/fixtures/missing_paren.cerde");
+    assert_eq!(
+        scan(source),
+        [
+            (Ident, "int"),
+            (Whitespace, " "),
+            (Ident, "main"),
+            (OpenParen, "("),
+            (Whitespace, " "),
+            (OpenBrace, "{"),
+            (Whitespace, "\n    "),
+            (Ident, "return"),
+            (Whitespace, " "),
+            decimal("42"),
+            (Semi, ";"),
+            (Whitespace, "\n"),
+            (CloseBrace, "}"),
+            (Whitespace, "\n"),
+        ]
+    );
+}
+
+#[test]
+fn empty_hex() {
+    let empty = literal(
+        Int {
+            base: Hexadecimal,
+            empty_int: true,
+        },
+        2,
+    );
+    check_main(
+        include_str!("../../../tests/fixtures/empty_hex.cerde"),
+        &[
+            (Ident, "int"),
+            (Ident, "café_count"),
+            (Eq, "="),
+            (empty, "0x"),
+            (Semi, ";"),
+            (Ident, "return"),
+            (Ident, "café_count"),
+            (Semi, ";"),
+        ],
+    );
+}

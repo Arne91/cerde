@@ -1,0 +1,6 @@
+int main() {
+    int value = 42;
+    mut int counter = 0;
+    counter = value;
+    return counter;
+}

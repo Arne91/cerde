@@ -219,6 +219,10 @@ for systems programming.
 
 ## Contributing
 
+English is the development language for Cerde. Always write tests,
+documentation, examples, and code comments in English, including
+comments in `.cerde` files.
+
 The project is currently in an early experimental phase.
 
 The language design is expected to evolve significantly before the

@@ -1,0 +1,5 @@
+int main() {
+    int counter = 0;
+    counter = 42;
+    return counter;
+}
