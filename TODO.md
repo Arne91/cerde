@@ -1,0 +1,83 @@
+# Cerde compiler milestones
+
+Build `cerdec` into an LLVM-based compiler that turns Cerde source into native executables. The [README](README.md) describes the language goals. The milestones below define a first native compiler (M4) and an experimental release of a documented, memory-safe subset (M8).
+
+## M0 · Build downloadable artifacts on tags
+
+- [x] Add a GitHub Actions workflow that runs on a tag push and generates `cerde-documentation.pdf` from the README and the language specification when present.
+- [x] Configure an independent Linux x86_64 release build for the `cerdec` binary. Upload the executable in a tar archive so it retains its executable permission. Tags before the compiler crate exists still produce the PDF and report that the binary was skipped.
+- [ ] Check the first tagged run on GitHub and download the PDF from its Actions artifacts.
+
+**Done when** a tag produces a downloadable PDF and the workflow has a build and upload path for the compiler crate. M4 verifies the first tag containing a working `cerdec` binary.
+
+## M1 · Build and finish the lexer — current
+
+- [ ] Restore the build of `cerdec_lexer`. Reconcile the token variants used by `advance_token` with `TokenKind`, make `/` fall back to `Slash` when it does not start a comment, and align the cursor's byte counts with `Token::len` and `suffix_start`.
+- [ ] Finish scanning integer, float, string, and character literals. Implement the missing scanning helpers and define token boundaries for malformed literals, including incomplete prefixes, exponents, and quoted literals.
+- [ ] Decide how to handle emoji in identifiers and resolve the current `is_emoji_char` calls. Document which Unicode characters can start or continue an identifier.
+- [ ] Replace the placeholder `add` test with lexer tests. Cover the README example, standalone `/`, comments and unterminated comments, valid and malformed literals, and UTF-8 byte offsets.
+- [ ] Record the initial lexical rules in `docs/language.md`, with accepted and rejected examples. Cover whitespace, line endings, identifiers, comments, punctuation, and literals.
+- [ ] Specify which bases, digit separators, suffixes, exponents, and escapes are legal. Decide how to represent invalid or unterminated literals so diagnostics can point to the source.
+- [ ] Decide where keywords are classified and how multi-character syntax such as `::` is recognized. Specify whether block comments can nest and what ends a line comment.
+- [ ] Add basic CI for formatting, compilation, and tests once the crate builds.
+
+**Done when** CI passes and the lexer returns the expected token kinds for the README example with byte lengths that cover the full source.
+
+## M2 · Parse a source file into an AST
+
+- [ ] Specify the grammar for functions, blocks, typed declarations with optional `mut`, integer literals, assignments, calls, and `return`. Add operator precedence as expressions are introduced.
+- [ ] Build the AST and parser. Carry source spans into the AST and report syntax errors at their source locations.
+- [ ] Decide how the parser handles comments, whitespace, and invalid tokens from the lexer.
+
+**Done when** the README's `int main()` example parses into the expected AST, and a missing delimiter produces a diagnostic with the corresponding source location.
+
+## M3 · Resolve names and check types
+
+- [ ] Resolve local variables and functions, define block scope, and check function signatures, arguments, and returns.
+- [ ] Define the first integer and boolean types, the meaning of `int` on the first target, assignment compatibility, and which conversions require explicit syntax.
+- [ ] Enforce immutable bindings by default and report invalid assignments, unknown names, and type mismatches with source spans.
+- [ ] Expose the checked program to later stages with resolved names and types.
+
+**Done when** the checker accepts `int main() { return 42; }`, accepts assignment to a compatible `mut` binding, and rejects the same assignment to an immutable binding.
+
+## M4 · Produce the first native executable with LLVM
+
+- [ ] Pick one host target and an LLVM integration for the Rust compiler. Record the supported LLVM version, how to install it, and which linker or linker driver the compiler uses.
+- [ ] Add the `cerdec` command to read a source file and run the lexer, parser, and checker before code generation.
+- [ ] Lower the checked program to LLVM IR. Set the target triple and data layout, apply the platform calling convention for `main`, and verify generated modules with LLVM before object emission.
+- [ ] Emit an object file and link it into a native executable. Make LLVM IR output available for inspecting code generation.
+- [ ] Provide the `cerdec` binary target at `compiler/cerdec/Cargo.toml`, keep its Cargo lockfile tracked, and configure the selected LLVM dependencies in the tagged build job. Verify that a tag publishes a downloadable binary archive and that the downloaded compiler runs the native smoke example on the supported host.
+
+**Done when** `cerdec` builds `int main() { return 42; }` from source on the supported host, and running the linked executable exits with status `42`.
+
+## M5 · Compile control flow and function calls
+
+- [ ] Extend the language rules, parser, and checker for arithmetic, comparisons, conditions, loops, and calls between Cerde functions. Specify overflow, division by zero, and short-circuit behavior before lowering these operations to LLVM.
+- [ ] Introduce a typed control flow representation with basic blocks and explicit branches. Use it for return path checks and as the basis for ownership analysis in M6.
+- [ ] Lower control flow, mutable locals, and calls to LLVM IR. Cover branches, loops, and function calls with programs that are compiled and run.
+
+**Done when** a Cerde program using a loop, a conditional, and a separate function compiles and returns the expected result, and a function with a missing return path is diagnosed.
+
+## M6 · Enforce ownership, lifetimes, and cleanup
+
+- [ ] Specify which values can be copied, which values move, how shared and mutable references interact, and when borrows expire. Define deterministic cleanup for owned resources.
+- [ ] Analyze initialization, moves, and borrows across branches and loops. Reject use after move, conflicting borrows, and references that outlive their values.
+- [ ] Lower cleanup to LLVM so owned resources are released exactly once on each applicable exit path, including early returns.
+
+**Done when** representative invalid ownership and lifetime examples are rejected, and an executed example confirms that an owned resource is cleaned up once on both normal and early exits.
+
+## M7 · Add a small standard library and C interoperability
+
+- [ ] Add the types and operations needed for the initial library and examples, including strings and tagged variants for `Option` and `Result`. Specify their representation and the semantics of any accessible indexing or other operations that require safety checks.
+- [ ] Define the C ABI subset for the first target, including supported types, linkage, and how C values with nullability or raw pointers cross into Cerde. Make the boundary explicit and document its safety requirements.
+- [ ] Add a minimal output facility such as `println` and exercise it using a local variable from the README example.
+
+**Done when** a Cerde executable can print output, call one function compiled from C, and handle an optional foreign value according to the documented rules.
+
+## M8 · Package the first experimental compiler release
+
+- [ ] Document the supported Cerde subset, target, LLVM and linker prerequisites, and steps to build and run an example from a clean checkout.
+- [ ] Run CI from source to native execution, with compiler diagnostics for rejected programs and a C interop smoke test.
+- [ ] Publish a versioned release with the compiler and runnable examples. Track broader platform support, optimization work, tooling, and self-hosting in the [README roadmap](README.md#status).
+
+**Done when** a developer can follow the release instructions on the supported host and build and run the included examples.

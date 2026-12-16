@@ -1,0 +1,82 @@
+name: Tagged builds
+
+on:
+  push:
+    tags:
+      - '**'
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: Documentation PDF
+    if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install PDF tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pandoc texlive-xetex texlive-latex-extra fonts-dejavu
+
+      - name: Generate PDF
+        shell: bash
+        run: |
+          sources=(README.md)
+          if [[ -f docs/language.md ]]; then
+            sources+=(docs/language.md)
+          fi
+
+          pandoc "${sources[@]}" \
+            --from=gfm \
+            --pdf-engine=xelatex \
+            --resource-path=.:docs \
+            --toc \
+            --variable geometry:margin=25mm \
+            --variable mainfont='DejaVu Serif' \
+            --variable monofont='DejaVu Sans Mono' \
+            --output "$RUNNER_TEMP/cerde-documentation.pdf"
+
+      - name: Upload PDF
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/cerde-documentation.pdf
+          archive: false
+          if-no-files-found: error
+
+  binary:
+    name: cerdec binary (Linux x86_64)
+    if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Report missing compiler crate
+        if: hashFiles('compiler/cerdec/Cargo.toml') == ''
+        run: |
+          echo 'Binary build skipped because this tag has no compiler/cerdec/Cargo.toml yet.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and package cerdec
+        if: hashFiles('compiler/cerdec/Cargo.toml') != ''
+        shell: bash
+        run: |
+          target_dir="$RUNNER_TEMP/cerde-target"
+          cargo build --manifest-path compiler/cerdec/Cargo.toml \
+            --bin cerdec --release --locked --target-dir "$target_dir"
+          tar -czf "$RUNNER_TEMP/cerdec-linux-x86_64.tar.gz" \
+            -C "$target_dir/release" cerdec
+
+      - name: Upload binary archive
+        if: hashFiles('compiler/cerdec/Cargo.toml') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/cerdec-linux-x86_64.tar.gz
+          archive: false
+          if-no-files-found: error

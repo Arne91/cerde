@@ -164,6 +164,14 @@ Current roadmap:
 At the moment, the project is primarily focused on defining the
 language and implementing the lexer.
 
+See [compiler milestones](TODO.md) for the path from the lexer to a native
+compiler and the criteria for completing each stage.
+
+Each tag pushed to GitHub runs **Tagged builds**. Open the run under
+**Actions** and download `cerde-documentation.pdf` from **Artifacts**.
+Tags that include the `cerdec` compiler crate also build a Linux x86_64
+binary and provide it as `cerdec-linux-x86_64.tar.gz`.
+
 ## Compiler Architecture
 
 The compiler is planned to follow a traditional pipeline:
