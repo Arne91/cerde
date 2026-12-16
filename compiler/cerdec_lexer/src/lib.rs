@@ -49,6 +49,18 @@ pub enum TokenKind {
     OpenBracket,
     /// `]`
     CloseBracket,
+    /// `@`
+    At,
+    /// `#`
+    Pound,
+    /// `~`
+    Tilde,
+    /// `?`
+    Question,
+    /// `$`
+    Dollar,
+    /// `!`
+    Bang,
     /// `:`
     Colon,
     /// `=`
@@ -322,6 +334,12 @@ impl<'a> Cursor<'a> {
             '}' => CloseBrace,
             '[' => OpenBracket,
             ']' => CloseBracket,
+            '@' => At,
+            '#' => Pound,
+            '~' => Tilde,
+            '?' => Question,
+            '$' => Dollar,
+            '!' => Bang,
             ':' => Colon,
             '=' => Eq,
             '<' => Lt,
@@ -341,10 +359,21 @@ impl<'a> Cursor<'a> {
     }
 
     fn block_comment(&mut self) -> bool {
+        let mut depth = 1usize;
         while let Some(c) = self.bump() {
-            if c == '*' && self.first() == '/' {
-                self.bump();
-                return true;
+            match (c, self.first()) {
+                ('/', '*') => {
+                    self.bump();
+                    depth += 1;
+                }
+                ('*', '/') => {
+                    self.bump();
+                    depth -= 1;
+                    if depth == 0 {
+                        return true;
+                    }
+                }
+                _ => {}
             }
         }
         false

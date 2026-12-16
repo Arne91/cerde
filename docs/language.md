@@ -10,8 +10,15 @@ Each run of Unicode Pattern_White_Space (U+0009 through U+000D, U+0020,
 U+0085, U+200E, U+200F, U+2028 and U+2029) forms one token.
 LF, CR and CRLF end lines. Other whitespace does not end a line.
 A line comment begins with `//` and stops before the line ending or at EOF.
-A block comment begins with `/*` and ends at the first `*/`. Comments
-do not nest. At EOF an unfinished block comment has `terminated: false`.
+Block comments nest. Each `/*` opens a level and each `*/` closes one,
+even within quoted text inside a comment. The outer comment and its contents
+form one token. At EOF any open level makes that token unterminated
+(`terminated: false`).
+
+~~~cerde
+/* outer /* inner */ still outer */ int x = 1;
+/* outer /* inner */ // missing outer closer
+~~~
 
 ## Names and punctuation
 
@@ -26,8 +33,11 @@ such as `::` only when adjacent. Each otherwise unrecognized scalar is
 one unknown token.
 
 ~~~text
-; , . ( ) { } [ ] : = < > - + & | * / ^ %
+; , . ( ) { } [ ] : = < > - + & | * / ^ % @ # ~ ? $ !
 ~~~
+
+For example, `!=` produces `Bang` followed by `Eq`. Grammar and operator
+meanings remain open.
 
 ## Numbers
 

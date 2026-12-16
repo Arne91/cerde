@@ -51,13 +51,13 @@ fn readme_example() {
 #[test]
 fn trivia_and_slashes() {
     assert_eq!(
-        scan("/ //é\r\n/* /* */x//\ry//end"),
+        scan("/ //é\r\n/* inner */x//\ry//end"),
         [
             (Slash, "/"),
             (Whitespace, " "),
             (LineComment, "//é"),
             (Whitespace, "\r\n"),
-            (BlockComment { terminated: true }, "/* /* */"),
+            (BlockComment { terminated: true }, "/* inner */"),
             (Ident, "x"),
             (LineComment, "//"),
             (Whitespace, "\r"),
@@ -65,7 +65,7 @@ fn trivia_and_slashes() {
             (LineComment, "//end")
         ]
     );
-    for text in ["/*", "/*/", "/*ø\n*"] {
+    for text in ["/*", "/*/", "/*ø\n*", "/* /* */", "/* /* unfinished"] {
         assert_eq!(scan(text), [(BlockComment { terminated: false }, text)]);
     }
 }
@@ -177,5 +177,34 @@ fn quotes() {
     assert_eq!(
         scan("'\\"),
         [(literal(Char { terminated: false }, 2), "'\\")]
+    );
+}
+
+#[test]
+fn nested_comments() {
+    let comment = "/* α /* /*β*/ */ γ */";
+    assert_eq!(
+        scan(&format!("{comment}x/**/")),
+        [
+            (BlockComment { terminated: true }, comment),
+            (Ident, "x"),
+            (BlockComment { terminated: true }, "/**/"),
+        ]
+    );
+}
+
+#[test]
+fn additional_punctuation() {
+    assert_eq!(
+        scan("@#~?$!="),
+        [
+            (At, "@"),
+            (Pound, "#"),
+            (Tilde, "~"),
+            (Question, "?"),
+            (Dollar, "$"),
+            (Bang, "!"),
+            (Eq, "=")
+        ]
     );
 }
