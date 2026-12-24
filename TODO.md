@@ -63,6 +63,8 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 
 - [ ] Specify which values can be copied, which values move, how shared and mutable references interact, and when borrows expire. Define deterministic cleanup for owned resources.
 - [ ] Analyze initialization, moves, and borrows across branches and loops. Reject use after move, conflicting borrows, and references that outlive their values.
+- [ ] Implement the [initial struct binding rules](adr/0005-named-lifetime-bindings.md#4-inferred-lifetimes-for-structs) from #2 using a common inferred lifetime. Plan [field-specific inference](adr/0005-named-lifetime-bindings.md#4b-lifetime-precision-for-structs) separately after the initial subset.
+- [ ] Apply [enum lifetime rules](adr/0005-named-lifetime-bindings.md#5-references-in-enum-variants) to direct construction, nested values, control-flow joins and function returns. Defer refinement through pattern matching.
 - [ ] Lower cleanup to LLVM so owned resources are released exactly once on each applicable exit path, including early returns.
 
 **Done when** representative invalid ownership and lifetime examples are rejected, and an executed example confirms that an owned resource is cleaned up once on both normal and early exits.

@@ -52,8 +52,8 @@ u8 increment_if_possible(u8 n)
 
 ### Relationship to lifetime attributes
 
-Issue #2 proposes the following lifetime annotation independently of the
-accepted contract grammar.
+[Issue #2](https://github.com/Arne91/cerde/issues/2) selects the following
+spelling for the [lifetime design](../adr/0005-named-lifetime-bindings.md).
 
 ```cerde
 &int first(&int a, &int b)
@@ -63,7 +63,7 @@ accepted contract grammar.
 }
 ```
 
-The name and lifetime rules remain open in #2. The initial contract subset
+The lifetime rules remain under review. The initial contract subset
 excludes reference signatures.
 
 ### Foreign calls
