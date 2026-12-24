@@ -52,6 +52,31 @@ jobs:
           archive: false
           if-no-files-found: error
 
+  rustdoc:
+    name: Rust API documentation
+    if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test examples and build HTML
+        working-directory: compiler/cerdec_lexer
+        env:
+          RUSTDOCFLAGS: -D warnings -D missing-docs
+        run: |
+          cargo test --doc --locked
+          cargo doc --locked --no-deps
+          test -s target/doc/cerdec_lexer/index.html
+
+      - name: Upload HTML and supporting files
+        uses: actions/upload-artifact@v7
+        with:
+          name: cerde-rustdoc
+          path: compiler/cerdec_lexer/target/doc/
+          if-no-files-found: error
+
   binary:
     name: cerdec binary (Linux x86_64)
     if: github.event.deleted == false

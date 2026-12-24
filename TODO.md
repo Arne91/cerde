@@ -2,15 +2,15 @@
 
 Build `cerdec` into an LLVM-based compiler that turns Cerde source into native executables. The [README](README.md) describes the language goals. The milestones below define a first native compiler (M4) and an experimental release of a documented, memory-safe subset (M8).
 
-## M0 · Build downloadable artifacts on tags
+## M0 · Build downloadable artifacts on tags — complete
 
 - [x] Add a GitHub Actions workflow that runs on a tag push and generates `cerde-documentation.pdf` from the README and the language specification when present.
 - [x] Configure an independent Linux x86_64 release build for the `cerdec` binary. Upload the executable in a tar archive so it retains its executable permission. Tags before the compiler crate exists still produce the PDF and report that the binary was skipped.
-- [ ] Check the first tagged run on GitHub and download the PDF from its Actions artifacts.
+- [x] Download the PDF from the first successful [tagged build](https://github.com/Arne91/cerde/actions/runs/51585219571) (`test-m1-003`).
 
 **Done when** a tag produces a downloadable PDF and the workflow has a build and upload path for the compiler crate. M4 verifies the first tag containing a working `cerdec` binary.
 
-## M1 · Build and finish the lexer — current
+## M1 · Build and finish the lexer — complete
 
 - [x] Restore the build of `cerdec_lexer`. Reconcile the token variants used by `advance_token` with `TokenKind`, make `/` fall back to `Slash` when it does not start a comment, and align the cursor's byte counts with `Token::len` and `suffix_start`.
 - [x] Finish scanning integer, float, string, and character literals. Implement the missing scanning helpers and define token boundaries for malformed literals, including incomplete prefixes, exponents, and quoted literals.
@@ -20,11 +20,11 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 - [x] Specify which bases, digit separators, suffixes, exponents, and escapes are legal. Decide how to represent invalid or unterminated literals so diagnostics can point to the source.
 - [x] Decide where keywords are classified and how multi-character syntax such as `::` is recognized. Specify whether block comments can nest and what ends a line comment.
 - [x] Add basic CI for formatting, compilation, and tests.
-- [ ] Verify the first green GitHub Actions lexer run.
+- [x] Verify the first successful [lexer run](https://github.com/Arne91/cerde/actions/runs/49896382789).
 
 **Done when** CI passes and the lexer returns the expected token kinds for the README example with byte lengths that cover the full source.
 
-## M2 · Parse a source file into an AST
+## M2 · Parse a source file into an AST — current
 
 - [ ] Specify the grammar for functions, blocks, typed declarations with optional `mut`, integer literals, assignments, calls, and `return`. Add operator precedence as expressions are introduced.
 - [ ] Build the AST and parser. Carry source spans into the AST and report syntax errors at their source locations.

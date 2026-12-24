@@ -146,7 +146,7 @@ but to build the foundations step by step.
 Current roadmap:
 
 - [ ] Language specification ([lexical rules](docs/language.md) available)
-- [x] [Lexer](compiler/cerdec_lexer) (remote CI verification pending)
+- [x] [Lexer](compiler/cerdec_lexer)
 - [ ] Parser
 - [ ] Abstract Syntax Tree
 - [ ] Semantic analysis
@@ -161,14 +161,27 @@ Current roadmap:
 - [ ] Language Server
 - [ ] First self-hosted program
 
-At the moment, the project is primarily focused on defining the
-language and implementing the lexer.
+The lexer is complete for the initial language subset. The next milestone
+is parsing a source file into an abstract syntax tree.
 
 See [compiler milestones](TODO.md) for the path from the lexer to a native
 compiler and the criteria for completing each stage.
 
+## Documentation and tagged builds
+
 Each tag pushed to GitHub runs **Tagged builds**. Open the run under
-**Actions** and download `cerde-documentation.pdf` from **Artifacts**.
+**Actions** and choose an artifact.
+
+- `cerde-documentation.pdf` combines this README and the language specification.
+- `cerde-rustdoc` contains the Rust API reference. Extract the entire archive
+  and open `cerdec_lexer/index.html` so search, navigation and styles work offline.
+
+To build and open the API reference locally, run the following from the repository root.
+
+```sh
+cargo doc --manifest-path compiler/cerdec_lexer/Cargo.toml --locked --no-deps --open
+```
+
 Tags that include the `cerdec` compiler crate also build a Linux x86_64
 binary and provide it as `cerdec-linux-x86_64.tar.gz`.
 
