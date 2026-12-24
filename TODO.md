@@ -53,7 +53,7 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 
 ## M5 · Compile control flow and function calls
 
-- [ ] Extend the language rules, parser, and checker for arithmetic, comparisons, conditions, loops, and calls between Cerde functions. Specify overflow, division by zero, and short-circuit behavior before lowering these operations to LLVM.
+- [ ] Extend the language rules, parser, and checker for arithmetic, comparisons, conditions, loops, and calls between Cerde functions. Apply the [integer safety rules](docs/language.md#checked-integer-operations) to supported operations and define short-circuit evaluation before lowering to LLVM.
 - [ ] Introduce a typed control flow representation with basic blocks and explicit branches. Use it for return path checks and as the basis for ownership analysis in M6.
 - [ ] Lower control flow, mutable locals, and calls to LLVM IR. Cover branches, loops, and function calls with programs that are compiled and run.
 
@@ -82,3 +82,10 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 - [ ] Publish a versioned release with the compiler and runnable examples. Track broader platform support, optimization work, tooling, and self-hosting in the [README roadmap](README.md#status).
 
 **Done when** a developer can follow the release instructions on the supported host and build and run the included examples.
+
+## Function contracts and integer safety
+
+- [x] Adopt the [initial rules](docs/language.md#function-contracts-and-integer-safety) and [ADR 0004](adr/0004-function-contracts.md) for [issue #3](https://github.com/Arne91/cerde/issues/3).
+- [x] Document the [diagnostic policy](docs/language.md#verification-and-diagnostics) and [verification matrix](docs/contracts.md#verification-matrix).
+- [ ] [Implement static verification](https://github.com/Arne91/cerde/issues/4) using the typed control flow planned for M5. Test the matrix in debug and optimized builds. Full contract support is separate from M1–M5.
+- [ ] Revisit [deferred extensions](docs/contracts.md#deferred-work) separately, including stateful contracts, recursion, separate compilation and C adapters.

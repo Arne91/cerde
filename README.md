@@ -114,6 +114,27 @@ u64
 Implicit conversions between incompatible types are intentionally
 restricted.
 
+## Function contracts and integer safety
+
+The [language specification](docs/language.md#function-contracts-and-integer-safety)
+allows optional contracts. Callers must prove each `requires` clause.
+The function must prove each `ensures` clause on every normal return,
+where `result` denotes the returned value.
+
+```cerde
+u8 increment(u8 n)
+    [[requires(n < 255)]]
+    [[ensures(result == n + 1)]]
+{
+    return n + 1;
+}
+```
+
+Integer safety requires proof even without a contract. A local guard can
+establish the same upper bound. An unguarded addition that might overflow
+is a compile-time error. [Compiler support](https://github.com/Arne91/cerde/issues/4)
+is pending.
+
 ## Enums
 
 Cerde uses C-like syntax for enums while supporting data associated with
@@ -145,7 +166,7 @@ but to build the foundations step by step.
 
 Current roadmap:
 
-- [ ] Language specification ([lexical rules](docs/language.md) available)
+- [ ] Language specification ([lexical rules and function contracts](docs/language.md) available)
 - [x] [Lexer](compiler/cerdec_lexer)
 - [ ] Parser
 - [ ] Abstract Syntax Tree
@@ -153,6 +174,8 @@ Current roadmap:
 - [ ] Type system
 - [ ] Ownership analysis
 - [ ] Lifetime analysis
+- [x] [Initial contract design and integer safety rules](adr/0004-function-contracts.md)
+- [ ] [Implement contract verification and integer safety checks](https://github.com/Arne91/cerde/issues/4)
 - [ ] Code generation
 - [ ] LLVM backend
 - [ ] C interoperability
