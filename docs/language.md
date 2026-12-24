@@ -99,7 +99,9 @@ Explicit clauses also require proof.
 
 ## Contract syntax and scope
 
-Use one attribute per bracket pair after the complete function signature.
+For contracted functions, use one attribute per bracket pair after the
+complete function signature. [Return bindings](#return-bindings) use
+the same position with a separate grammar.
 
 ```ebnf
 definition = signature, { attribute }, block ;
@@ -307,9 +309,11 @@ u8 increment(u8 n) {
 ```
 
 The diagnostic explains the missing bound and offers both remedies.
+The example uses a provisional code from the
+[compiler diagnostic policy](../adr/0008-compiler-diagnostics.md).
 
 ```text
-error: integer overflow cannot be ruled out
+error[E0401]: integer overflow cannot be ruled out
   --> example.cerde:2:12
 
 2 |     return n + 1;
@@ -325,3 +329,242 @@ help: or add '[[requires(n < 255)]]'
 Warn by default when the conjunction of preconditions is provably
 unsatisfiable, including contradictions with parameter types. Point to the
 conflicting clauses. Suppressing this warning never permits an unproved call.
+
+# Safe reference syntax
+
+[ADR 0007](../adr/0007-reference-syntax.md) defines the spelling of safe
+references. Compiler support is pending. A reference is non-null and
+permits no pointer arithmetic. Use `&` to borrow for reading, `&mut` to
+borrow for writing and `*` in an expression to access the borrowed value.
+
+The following declarations are independent and assume `mut int value = 42;`.
+
+| Declaration | Write through `*r` | Reassign `r` |
+| --- | --- | --- |
+| `int* r = &value;` | No | No |
+| `mut int* r = &mut value;` | Yes | No |
+| `int* mut r = &value;` | No | Yes |
+| `mut int* mut r = &mut value;` | Yes | Yes |
+
+In a reference type, `mut` before the referenced type permits writes
+through the reference. After the star, `mut` permits rebinding. A
+read-only borrow can refer to immutable or mutable storage. A mutable
+borrow requires mutable storage. A read-only reference cannot be
+implicitly or explicitly upgraded to a writable one.
+
+```cerde
+void reset(mut int* target) {
+    *target = 0;
+}
+
+mut int value = 42;
+reset(&mut value); // Accepted.
+reset(&value);     // Rejected. The argument permits only reading.
+```
+
+## Return bindings
+
+For a function returning a reference or a value capable of containing
+references, determine the possible sources from the signature. Count
+direct reference parameters, ignoring parameters passed by value.
+
+| Direct reference parameters | Required binding |
+| --- | --- |
+| None | Reject the signature. There is no eligible source. |
+| One | Infer that parameter. Naming it explicitly is also valid. |
+| Several | Require one explicit binding, even if the body uses only one source. |
+
+```ebnf
+reference_result_definition = signature, [ binding ], block ;
+binding = "[[", "bound_to", "(", name, { ",", name }, ")", "]]" ;
+```
+
+Place the binding after the closing parameter parenthesis and before
+the body. The two characters of each double bracket must be adjacent.
+`bound_to` is an ordinary identifier outside attribute position. List
+one or more distinct direct reference parameters that can supply a
+returned reference. Reject repeated attributes, empty lists, trailing
+commas, duplicate or unknown names, value parameters and field paths.
+Local borrows need no annotation.
+
+On every reachable return, prove that each possible origin belongs to
+the inferred or declared set and remains valid for the promised lifetime.
+A binding cannot extend a lifetime or grant stronger access. At a call,
+intersect the valid lifetimes of **all** listed arguments, even if a
+constant selects a branch or the body is visible. Check these rules
+statically without runtime lifetime tracking.
+
+```cerde
+int* identity(int* a) {
+    return a; // Inferred source is a.
+}
+
+int* first(int* a, int* b) [[bound_to(a)]] {
+    return a;
+}
+
+int* select(bool condition, int* a, int* b) [[bound_to(a, b)]] {
+    if (condition) {
+        return a;
+    }
+    return b;
+}
+
+int* keep(int* a) {
+    int local = 42;
+    return first(a, &local); // Accepted. Only a supplies the result.
+}
+
+int* escape(int* a) {
+    int local = 42;
+    return select(true, a, &local); // Rejected. local expires on return.
+}
+```
+
+## References in structs and enums
+
+Infer dependencies per instance from stored references, including nested
+values. A struct has one common lifetime, the intersection of all its
+source lifetimes. Extracting a reference from one field retains the
+constraints of the entire instance. A permitted copy or move preserves
+dependencies and cannot extend validity or duplicate exclusive access.
+
+```cerde
+struct Pair {
+    int* left;
+    int* right;
+};
+
+Pair pair(int* a, int* b) [[bound_to(a, b)]] {
+    return Pair { left: a, right: b };
+}
+
+int* invalid_projection(int* a) {
+    int local = 42;
+    Pair p = pair(a, &local);
+    return p.left; // Rejected. Both fields share the shorter lifetime.
+}
+```
+
+For a directly constructed enum, use only the active variant. A variant
+without stored references contributes no dependency. If the variant is
+unknown, retain all possible origins across reachable alternatives and
+intersect their lifetimes. At a function boundary, apply the return
+binding to the entire result, including variants without references.
+
+```cerde
+enum Lookup {
+    Missing,
+    Found {
+        int* value;
+    }
+};
+
+Lookup find(bool found, int* source) {
+    if (found) {
+        return Lookup::Found { value: source };
+    }
+    return Lookup::Missing;
+}
+
+Lookup invalid_lookup(int* source) {
+    int local = 42;
+    return Lookup::Found { value: &local }; // Rejected. local cannot escape.
+}
+```
+
+Directly constructing `Lookup::Missing` creates no borrow.
+`find(false, &value)` still ties its result to `value`.
+
+## Shared and exclusive access
+
+While either kind of borrow is active, reject moves or destruction of
+the borrowed storage. A shared borrow allows shared and direct reads
+but forbids writes and exclusive borrows of overlapping storage.
+While a mutable borrow is active, only the exclusive reference
+may access that storage. Reject direct owner access and competing
+borrows. These restrictions apply to every possible source of a returned
+borrow. Copying, moving or rebinding must never create two active
+exclusive permissions for overlapping storage.
+
+Permit simultaneous accesses involving a writer only when the compiler
+proves that the storage regions are disjoint. A whole object overlaps its
+fields. Distinct non-overlapping fields can be borrowed separately.
+
+```cerde
+struct Point {
+    int x;
+    int y;
+};
+
+mut Point point = Point { x: 10, y: 20 };
+mut int* x = &mut point.x;
+mut int* y = &mut point.y;
+*x = 100;
+*y = 200;
+```
+
+This separation concerns the fields themselves. Two reference fields
+can still point to the same storage. Reject a possible conflict when
+independence cannot be proved. Check all arguments during evaluation
+and through the call, including those omitted from the return binding.
+
+```cerde
+mut int* first_mut(mut int* a, mut int* b) [[bound_to(a)]] {
+    return a;
+}
+
+mut int value = 42;
+first_mut(&mut value, &mut value); // Rejected. Both arguments need exclusive access.
+```
+
+## Borrow duration
+
+A named borrow remains active until its declaring block ends, even
+after its last use. Neither passing the reference to a function nor
+rebinding its variable releases the original borrow early. An inner
+block can delimit the borrow explicitly.
+
+A temporary borrow created directly for a call starts when its argument
+is evaluated and lasts through the call. Release it on return only if
+it cannot escape. A reference returned or stored directly or through an
+aggregate retains the required source borrows for its destination's
+lifetime. Retain possible dependencies when control flow joins. Reject
+an escape unless the sources remain valid. Account for cleanup on every
+block exit. Ending a borrow does not end the owner's lifetime.
+
+```cerde
+mut int value = 42;
+reset(&mut value);
+value = 10; // Accepted. The temporary borrow ended on return.
+{
+    mut int* writer = &mut value;
+    *writer = 20;
+    // Direct access to value would still conflict here.
+}
+value = 30; // Accepted. The named borrow ended at the closing brace.
+```
+
+After `int* r = first(&a, &b);` only `a` stays borrowed through `r`.
+After `int* r = select(true, &a, &b);` both do. A non-escaping borrow
+local to a loop iteration ends on exit from its block, including on
+`break` and `continue`. Automatic release after the last use
+(non-lexical lifetimes) is deferred.
+
+## Interaction with contracts
+
+The initial function contract subset still excludes reference signatures.
+Check permissions independently of `requires`, `ensures` and `result`.
+After a possible write through an alias, discard facts about affected
+storage before checking later obligations. A verified postcondition
+continues to describe the original argument values and result.
+See the [example with a write through a reference](../adr/0005-named-lifetime-bindings.md#interaction-with-function-contracts).
+
+## Lifetime diagnostics
+
+Reject both definite violations and missing safety proofs at compile
+time. Distinguish a known conflict from an inability to prove disjointness.
+Identify the failing expression and label relevant declarations, bindings
+or earlier borrows. Follow [ADR 0008](../adr/0008-compiler-diagnostics.md#lifetime-diagnostic-examples)
+for codes and conditional remedies. The [verification matrix](lifetimes.md#verification-matrix)
+covers the accepted rules in [ADR 0005](../adr/0005-named-lifetime-bindings.md).

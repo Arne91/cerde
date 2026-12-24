@@ -56,15 +56,16 @@ u8 increment_if_possible(u8 n)
 spelling for the [lifetime design](../adr/0005-named-lifetime-bindings.md).
 
 ```cerde
-&int first(&int a, &int b)
+int* first(int* a, int* b)
     [[bound_to(a)]]
 {
     return a;
 }
 ```
 
-The lifetime rules remain under review. The initial contract subset
-excludes reference signatures.
+The [return binding](language.md#return-bindings) identifies the source
+of the result. The initial contract subset excludes reference signatures,
+so `requires` and `ensures` cannot accompany `bound_to`.
 
 ### Foreign calls
 
@@ -224,8 +225,8 @@ syntax decision could introduce new lexical requirements.
   reasoning and compatibility across compiler versions. Evaluate an optional
   SMT solver only if the baseline proves insufficient.
 - Contracts over references or mutable state and `old(...)` require rules
-  for effects, snapshots and aliasing. Lifetime binding remains open in
-  [issue #2](https://github.com/Arne91/cerde/issues/2).
+  for effects, snapshots and aliasing. Apply the existing
+  [borrow rules](language.md#interaction-with-contracts) independently.
 - Defer loop invariants, recursive contracts and termination proofs.
   Separate compilation needs a verified link between an interface and the
   actual implementation. C wrappers need input validation and defined

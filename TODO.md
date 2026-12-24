@@ -28,6 +28,7 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 
 - [ ] Specify the grammar for functions, blocks, typed declarations with optional `mut`, integer literals, assignments, calls, and `return`. Add operator precedence as expressions are introduced.
 - [ ] Build the AST and parser. Carry source spans into the AST and report syntax errors at their source locations.
+- [ ] Start [shared compiler diagnostics](https://github.com/Arne91/cerde/issues/6) with the parser. Follow [ADR 0008](adr/0008-compiler-diagnostics.md) for documented codes, primary and related spans and actionable explanations.
 - [ ] Decide how the parser handles comments, whitespace, and invalid tokens from the lexer.
 
 **Done when** the README's `int main()` example parses into the expected AST, and a missing delimiter produces a diagnostic with the corresponding source location.
@@ -61,10 +62,17 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 
 ## M6 · Enforce ownership, lifetimes, and cleanup
 
-- [ ] Specify which values can be copied, which values move, how shared and mutable references interact, and when borrows expire. Define deterministic cleanup for owned resources.
-- [ ] Analyze initialization, moves, and borrows across branches and loops. Reject use after move, conflicting borrows, and references that outlive their values.
-- [ ] Implement the [initial struct binding rules](adr/0005-named-lifetime-bindings.md#4-inferred-lifetimes-for-structs) from #2 using a common inferred lifetime. Plan [field-specific inference](adr/0005-named-lifetime-bindings.md#4b-lifetime-precision-for-structs) separately after the initial subset.
+- [x] Specify [safe references and lifetime bindings](docs/language.md#safe-reference-syntax) for [issue #2](https://github.com/Arne91/cerde/issues/2) in [ADR 0005](adr/0005-named-lifetime-bindings.md) and [ADR 0007](adr/0007-reference-syntax.md).
+- [ ] [Implement ownership and borrow checking](https://github.com/Arne91/cerde/issues/5) on M5 control flow. Turn the [verification matrix](docs/lifetimes.md#verification-matrix) into tests as the relevant syntax becomes available.
+- [ ] Specify which values can be copied and which values move. Define deterministic cleanup for owned resources.
+- [ ] Parse `[[bound_to(...)]]`, infer single sources and check every reachable return against the [binding](docs/language.md#return-bindings). Preserve the intersection of all listed lifetimes at calls.
+- [ ] Enforce [block-scoped borrows](docs/language.md#borrow-duration) and the exception for temporary, non-escaping call arguments. Test returned and stored references, loop exits and cleanup. Revisit non-lexical lifetimes as a possible later extension.
+- [ ] Implement [safe reference syntax](docs/language.md#safe-reference-syntax) and distinguish access through a reference from reassignment of its binding.
+- [ ] Analyze initialization, moves, and borrows across branches and loops. Enforce [shared and exclusive access](docs/language.md#shared-and-exclusive-access), including disjoint fields. Reject use after move and references that outlive their values.
+- [ ] Implement a common inferred lifetime for each [struct instance](docs/language.md#references-in-structs-and-enums), including nested values and field projections.
 - [ ] Apply [enum lifetime rules](adr/0005-named-lifetime-bindings.md#5-references-in-enum-variants) to direct construction, nested values, control-flow joins and function returns. Defer refinement through pattern matching.
+- [ ] Test the [lifetime diagnostic examples](adr/0008-compiler-diagnostics.md#lifetime-diagnostic-examples) and the distinction between an actual conflict and unproved disjointness.
+- [ ] Invalidate affected proof facts after possible writes and test the [interaction with contracts](docs/language.md#interaction-with-contracts).
 - [ ] Lower cleanup to LLVM so owned resources are released exactly once on each applicable exit path, including early returns.
 
 **Done when** representative invalid ownership and lifetime examples are rejected, and an executed example confirms that an owned resource is cleaned up once on both normal and early exits.
@@ -72,7 +80,7 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 ## M7 · Add a small standard library and C interoperability
 
 - [ ] Add the types and operations needed for the initial library and examples, including strings and tagged variants for `Option` and `Result`. Specify their representation and the semantics of any accessible indexing or other operations that require safety checks.
-- [ ] Define the C ABI subset for the first target, including supported types, linkage, and how C values with nullability or raw pointers cross into Cerde. Make the boundary explicit and document its safety requirements.
+- [ ] Define the C ABI subset for the first target, including supported types, linkage, and how C values with nullability or [raw pointers](adr/0006-raw-pointers.md) cross into Cerde. Make the boundary explicit and document its safety requirements.
 - [ ] Add a minimal output facility such as `println` and exercise it using a local variable from the README example.
 
 **Done when** a Cerde executable can print output, call one function compiled from C, and handle an optional foreign value according to the documented rules.
@@ -84,6 +92,14 @@ Build `cerdec` into an LLVM-based compiler that turns Cerde source into native e
 - [ ] Publish a versioned release with the compiler and runnable examples. Track broader platform support, optimization work, tooling, and self-hosting in the [README roadmap](README.md#status).
 
 **Done when** a developer can follow the release instructions on the supported host and build and run the included examples.
+
+## Later tooling
+
+- [ ] Add `cerdec --explain <code>` with extended explanations and examples from the diagnostic catalog.
+
+## Later lifetime extensions
+
+- [ ] Plan field-specific inference separately. Keep [deferred work and open alternatives](docs/lifetimes.md#deferred-work) outside the initial M6 requirements.
 
 ## Function contracts and integer safety
 

@@ -135,6 +135,30 @@ establish the same upper bound. An unguarded addition that might overflow
 is a compile-time error. [Compiler support](https://github.com/Arne91/cerde/issues/4)
 is pending.
 
+## Safe references and lifetimes
+
+Use `T*` for reading and `mut T*` for writing through a safe reference.
+Create the corresponding borrows with `&value` and `&mut value`.
+For a single reference parameter, Cerde infers the source of a returned
+reference. With several, name the possible sources in the signature.
+
+```cerde
+int* select(bool condition, int* a, int* b)
+    [[bound_to(a, b)]]
+{
+    if (condition) {
+        return a;
+    }
+    return b;
+}
+```
+
+The result is valid only while both inputs remain valid. A named borrow
+lasts through its block. A temporary borrow passed directly to a function
+ends on return if it cannot escape. The [specification](docs/language.md#safe-reference-syntax)
+also covers references in structs and enums. [Compiler support](https://github.com/Arne91/cerde/issues/5)
+is pending.
+
 ## Enums
 
 Cerde uses C-like syntax for enums while supporting data associated with
@@ -166,14 +190,15 @@ but to build the foundations step by step.
 
 Current roadmap:
 
-- [ ] Language specification ([lexical rules and function contracts](docs/language.md) available)
+- [ ] Language specification ([lexical rules, contracts and safe references](docs/language.md) available)
 - [x] [Lexer](compiler/cerdec_lexer)
 - [ ] Parser
 - [ ] Abstract Syntax Tree
 - [ ] Semantic analysis
 - [ ] Type system
-- [ ] Ownership analysis
-- [ ] Lifetime analysis
+- [x] [Initial lifetime and borrowing rules](adr/0005-named-lifetime-bindings.md)
+- [ ] [Implement ownership, lifetime and borrow checking](https://github.com/Arne91/cerde/issues/5)
+- [ ] [Implement shared compiler diagnostics](https://github.com/Arne91/cerde/issues/6)
 - [x] [Initial contract design and integer safety rules](adr/0004-function-contracts.md)
 - [ ] [Implement contract verification and integer safety checks](https://github.com/Arne91/cerde/issues/4)
 - [ ] Code generation
