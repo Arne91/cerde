@@ -22,7 +22,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pandoc texlive-xetex texlive-latex-extra lmodern fonts-dejavu
+            pandoc texlive-xetex texlive-latex-extra texlive-fonts-recommended \
+            lmodern fonts-dejavu
+          kpsewhich lmodern.sty
+          kpsewhich pzdr.tfm
 
       - name: Generate PDF
         shell: bash
